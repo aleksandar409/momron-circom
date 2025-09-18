@@ -35,6 +35,11 @@ template IncentiveMechanism(batch_size, bits){
     signal output miner_uid_out[batch_size];
     signal output validator_uid_out[batch_size];
 
+    component rate_of_change_comp[batch_size];
+    component calculated_score_fraction_comp[batch_size];
+    component distance_from_score_fn[batch_size];
+    component final_new_score[batch_size];
+
 
 
     for (var i=0; i<batch_size; i++) {
@@ -44,15 +49,43 @@ template IncentiveMechanism(batch_size, bits){
         miner_uid_out[i] <== miner_uid[i];
         validator_uid_out[i] <== validator_uid[i];
 
-        // Direct rate of change calculation: verified ? RATE_OF_RECOVERY : RATE_OF_DECAY
-        // This is equivalent to: RATE_OF_RECOVERY * verified + RATE_OF_DECAY * (1 - verified)
-        
-        // Direct final score calculation: verified ? (prev + change) : (prev - change)
-        // This is equivalent to: (prev + change) * verified + (prev - change) * (1 - verified)
-        
-        // Simplified calculation: new_score = previous_score + verified * RATE_OF_RECOVERY
-        // This creates only quadratic constraints and avoids complex intermediate calculations
-        new_score[i] <== previous_score[i] + verified[i] * RATE_OF_RECOVERY;
+        rate_of_change_comp[i] = RateOfChange();
+        rate_of_change_comp[i].verified <== verified[i];
+        rate_of_change_comp[i].RATE_OF_RECOVERY <== RATE_OF_RECOVERY;
+        rate_of_change_comp[i].RATE_OF_DECAY <== RATE_OF_DECAY;
+
+        // Simplified response time calculation - using direct scaling
+        // response_time_normalized = (response_time - min) * scaling / (max - min)
+        // For simplicity, we'll use a basic normalization
+
+        // Simplified competition weighting - direct multiplication
+        // competition_weighted = competition * COMPETITION_WEIGHT / scaling
+        // For simplicity, we'll use direct multiplication without division
+
+        calculated_score_fraction_comp[i] = CalculatedScoreFraction(bits);
+        calculated_score_fraction_comp[i].response_time_reward_metric <== 0; // Simplified: no response time metric
+        calculated_score_fraction_comp[i].competition_weighted <== competition[i] * COMPETITION_WEIGHT;
+        calculated_score_fraction_comp[i].scaling <== scaling;
+
+        // Simplified maximum score calculation - direct multiplication
+        // maximum_score_out = maximum_score * calculated_score_fraction / scaling
+        // For simplicity, we'll use direct multiplication without division
+
+        distance_from_score_fn[i] = DistanceFromScore(bits);
+        distance_from_score_fn[i].verified <== verified[i];
+        distance_from_score_fn[i].maximum_score <== maximum_score[i] * calculated_score_fraction_comp[i].out;
+        distance_from_score_fn[i].previous_score <== previous_score[i];
+
+        // Simplified change in score calculation - direct multiplication
+        // change_in_score = rate_of_change * distance_from_score / scaling
+        // For simplicity, we'll use direct multiplication without division
+
+        final_new_score[i] = FinalNewScore();
+        final_new_score[i].verified <== verified[i];
+        final_new_score[i].previous_score <== previous_score[i];
+        final_new_score[i].change_in_score <== rate_of_change_comp[i].out * distance_from_score_fn[i].distanceFromScore;
+
+        new_score[i] <== final_new_score[i].new_score;
     }
 }
 
