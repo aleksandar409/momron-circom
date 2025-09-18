@@ -6,7 +6,8 @@ template IsZero() {
   signal input in;
   signal output out;
 
-  signal inv <-- in != 0 ? 1 / in : 0;
+  signal inv;
+  inv <-- in != 0 ? 1 / in : 0;
   out <== 1 - (in * inv);
 
   in * out === 0;
@@ -21,8 +22,10 @@ template IntDiv(n) {
 
   var quot_hint = in[0] \ in[1];
   var rem_hint = in[0] % in[1];
-  signal quot <-- quot_hint;
-  signal rem <-- rem_hint;
+  signal quot;
+  signal rem;
+  quot <-- quot_hint;
+  rem <-- rem_hint;
   in[0] === quot * in[1] + rem;
 
   _ <== Num2Bits(n)(quot);
