@@ -40,6 +40,11 @@ template IncentiveMechanism(batch_size, bits){
     component distance_from_score_fn[batch_size];
     component final_new_score[batch_size];
 
+    component int_div[batch_size];
+    component int_div_2[batch_size];
+    component int_div_3[batch_size];
+    component response_time_normalized_fn[batch_size];
+    component response_time_reward_metric_fn[batch_size];
 
 
     for (var i=0; i<batch_size; i++) {
@@ -54,36 +59,44 @@ template IncentiveMechanism(batch_size, bits){
         rate_of_change_comp[i].RATE_OF_RECOVERY <== RATE_OF_RECOVERY;
         rate_of_change_comp[i].RATE_OF_DECAY <== RATE_OF_DECAY;
 
-        // Simplified response time calculation - using direct scaling
-        // response_time_normalized = (response_time - min) * scaling / (max - min)
-        // For simplicity, we'll use a basic normalization
+        response_time_normalized_fn[i] = ResponseTimeNormalized(bits);
+        response_time_normalized_fn[i].response_time <== response_time[i];
+        response_time_normalized_fn[i].minimum_response_time <== minimum_response_time[i];
+        response_time_normalized_fn[i].maximum_response_time <== maximum_response_time[i];
+        response_time_normalized_fn[i].MAXIMUM_RESPONSE_TIME_DECIMAL <== MAXIMUM_RESPONSE_TIME_DECIMAL;
+        response_time_normalized_fn[i].scaling <== scaling;
 
-        // Simplified competition weighting - direct multiplication
-        // competition_weighted = competition * COMPETITION_WEIGHT / scaling
-        // For simplicity, we'll use direct multiplication without division
+        response_time_reward_metric_fn[i] = ResponseTimeMetric(bits);
+        response_time_reward_metric_fn[i].RESPONSE_TIME_WEIGHT <== RESPONSE_TIME_WEIGHT;
+        response_time_reward_metric_fn[i].response_time_normalized <== response_time_normalized_fn[i].out;
+        response_time_reward_metric_fn[i].scaling <== scaling;
+
+        int_div_3[i] = IntDiv(bits);
+        int_div_3[i].in[0] <== competition[i] * COMPETITION_WEIGHT;
+        int_div_3[i].in[1] <== scaling;
 
         calculated_score_fraction_comp[i] = CalculatedScoreFraction(bits);
-        calculated_score_fraction_comp[i].response_time_reward_metric <== 0; // Simplified: no response time metric
-        calculated_score_fraction_comp[i].competition_weighted <== competition[i] * COMPETITION_WEIGHT;
+        calculated_score_fraction_comp[i].response_time_reward_metric <== response_time_reward_metric_fn[i].out;
+        calculated_score_fraction_comp[i].competition_weighted <== int_div_3[i].out;
         calculated_score_fraction_comp[i].scaling <== scaling;
 
-        // Simplified maximum score calculation - direct multiplication
-        // maximum_score_out = maximum_score * calculated_score_fraction / scaling
-        // For simplicity, we'll use direct multiplication without division
+        int_div[i] = IntDiv(bits);
+        int_div[i].in[0] <== maximum_score[i] * calculated_score_fraction_comp[i].out;
+        int_div[i].in[1] <== scaling;
 
         distance_from_score_fn[i] = DistanceFromScore(bits);
         distance_from_score_fn[i].verified <== verified[i];
-        distance_from_score_fn[i].maximum_score <== maximum_score[i] * calculated_score_fraction_comp[i].out;
+        distance_from_score_fn[i].maximum_score <== int_div[i].out;
         distance_from_score_fn[i].previous_score <== previous_score[i];
 
-        // Simplified change in score calculation - direct multiplication
-        // change_in_score = rate_of_change * distance_from_score / scaling
-        // For simplicity, we'll use direct multiplication without division
+        int_div_2[i] = IntDiv(bits);
+        int_div_2[i].in[0] <== rate_of_change_comp[i].out * distance_from_score_fn[i].distanceFromScore;
+        int_div_2[i].in[1] <== scaling;
 
         final_new_score[i] = FinalNewScore();
         final_new_score[i].verified <== verified[i];
         final_new_score[i].previous_score <== previous_score[i];
-        final_new_score[i].change_in_score <== rate_of_change_comp[i].out * distance_from_score_fn[i].distanceFromScore;
+        final_new_score[i].change_in_score <== int_div_2[i].out;
 
         new_score[i] <== final_new_score[i].new_score;
     }
