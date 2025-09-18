@@ -10,7 +10,8 @@ template Num2Bits(n) {
 
   for (var i = 0; i < n; i++) {
     out[i] <-- (in >> i) & 1;
-    AssertBit()(out[i]);
+    component assert_bit = AssertBit();
+    assert_bit.in <== out[i];
 
     lc += out[i] * bit_value;
     bit_value <<= 1;

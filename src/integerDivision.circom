@@ -17,7 +17,9 @@ template IntDiv(n) {
   signal input in[2];
   signal output out;
 
-  signal is_non_zero <== IsZero()(in[1]);
+  component is_zero_check = IsZero();
+  is_zero_check.in <== in[1];
+  signal is_non_zero <== is_zero_check.out;
   0 === is_non_zero;
 
   var quot_hint = in[0] \ in[1];
@@ -28,11 +30,19 @@ template IntDiv(n) {
   rem <-- rem_hint;
   in[0] === quot * in[1] + rem;
 
-  _ <== Num2Bits(n)(quot);
-  _ <== Num2Bits(n)(rem);
-  _ <== Num2Bits(n)(in[1]);
+  component quot_bits = Num2Bits(n);
+  quot_bits.in <== quot;
+  
+  component rem_bits = Num2Bits(n);
+  rem_bits.in <== rem;
+  
+  component in1_bits = Num2Bits(n);
+  in1_bits.in <== in[1];
 
-  signal rem_is_valid <== LessThan(n)([rem, in[1]]);
+  component less_than_check = LessThan(n);
+  less_than_check.in[0] <== rem;
+  less_than_check.in[1] <== in[1];
+  signal rem_is_valid <== less_than_check.out;
   1 === rem_is_valid;
 
   out <== quot;
