@@ -51,3 +51,8 @@ temp-input.json
 *.ptau
 .python-version
 out/
+circuit_cpp/
+circuit_js/
+circuit.sym
+circuit.r1cs
+src/settings.json
