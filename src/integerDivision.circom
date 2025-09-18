@@ -19,8 +19,7 @@ template IntDiv(n) {
 
   component is_zero_check = IsZero();
   is_zero_check.in <== in[1];
-  signal is_non_zero <== is_zero_check.out;
-  0 === is_non_zero;
+  0 === is_zero_check.out;
 
   var quot_hint = in[0] \ in[1];
   var rem_hint = in[0] % in[1];
@@ -42,8 +41,7 @@ template IntDiv(n) {
   component less_than_check = LessThan(n);
   less_than_check.in[0] <== rem;
   less_than_check.in[1] <== in[1];
-  signal rem_is_valid <== less_than_check.out;
-  1 === rem_is_valid;
+  1 === less_than_check.out;
 
   out <== quot;
 }
