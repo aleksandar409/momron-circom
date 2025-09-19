@@ -5,14 +5,12 @@ template Num2Bits(n) {
   signal input in;
   signal output out[n];
 
-  component assert_bit[n];
   var lc = 0;
   var bit_value = 1;
 
   for (var i = 0; i < n; i++) {
     out[i] <-- (in >> i) & 1;
-    assert_bit[i] = AssertBit();
-    assert_bit[i].in <== out[i];
+    AssertBit()(out[i]);
 
     lc += out[i] * bit_value;
     bit_value <<= 1;

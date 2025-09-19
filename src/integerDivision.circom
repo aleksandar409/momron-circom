@@ -6,8 +6,7 @@ template IsZero() {
   signal input in;
   signal output out;
 
-  signal inv;
-  inv <-- in != 0 ? 1 / in : 0;
+  signal inv <-- in != 0 ? 1 / in : 0;
   out <== 1 - (in * inv);
 
   in * out === 0;
@@ -17,31 +16,21 @@ template IntDiv(n) {
   signal input in[2];
   signal output out;
 
-  component is_zero_check = IsZero();
-  is_zero_check.in <== in[1];
-  0 === is_zero_check.out;
+  signal is_non_zero <== IsZero()(in[1]);
+  0 === is_non_zero;
 
   var quot_hint = in[0] \ in[1];
   var rem_hint = in[0] % in[1];
-  signal quot;
-  signal rem;
-  quot <-- quot_hint;
-  rem <-- rem_hint;
+  signal quot <-- quot_hint;
+  signal rem <-- rem_hint;
   in[0] === quot * in[1] + rem;
 
-  component quot_bits = Num2Bits(n);
-  quot_bits.in <== quot;
-  
-  component rem_bits = Num2Bits(n);
-  rem_bits.in <== rem;
-  
-  component in1_bits = Num2Bits(n);
-  in1_bits.in <== in[1];
+  _ <== Num2Bits(n)(quot);
+  _ <== Num2Bits(n)(rem);
+  _ <== Num2Bits(n)(in[1]);
 
-  component less_than_check = LessThan(n);
-  less_than_check.in[0] <== rem;
-  less_than_check.in[1] <== in[1];
-  1 === less_than_check.out;
+  signal rem_is_valid <== LessThan(n)([rem, in[1]]);
+  1 === rem_is_valid;
 
   out <== quot;
 }
